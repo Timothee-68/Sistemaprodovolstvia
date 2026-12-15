@@ -1,0 +1,366 @@
+/* =========================================================
+   Веб-плакат «Система продовольствия»
+   Только HTML + CSS, без JavaScript.
+
+   Как устроена адаптивность:
+   — Макет нарисован на ширину 1440px (десктоп), 768px (планшет)
+     и 396px (телефон).
+   — Одна «единица макета» --u = ширина страницы / 1440.
+     Все размеры и координаты записаны в пикселях макета и умножаются
+     на --u, поэтому плакат целиком масштабируется под любой экран.
+     Планшетный макет (768px) — это тот же десктоп в масштабе,
+     поэтому для него отдельных правил не нужно.
+   — На узких экранах (до 600px) меняются блоки «адрес с точками»
+     и «коллажи»: они перестраиваются в одну колонку, как в мобильном
+     макете. Для них --u = ширина / 396.
+   ========================================================= */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #1D1D1D;
+}
+
+img {
+  display: block;
+}
+
+.poster {
+  container-type: inline-size;   /* 100cqw = ширина плаката */
+  --u: calc(100cqw / 1440);      /* 1px макета */
+  overflow: hidden;
+}
+
+.poster > * {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Элемент, который стоит в точке макета:
+   --x, --y — координаты, --w — ширина (в пикселях макета) */
+.abs {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: auto;
+}
+
+
+/* ---------- 1. Шапка ---------- */
+
+.hero {
+  height: calc(614 * var(--u));
+  background: #fff;
+}
+
+.hero__teeth {
+  z-index: 2;            /* зубы поверх голов */
+}
+
+.heads {
+  position: absolute;
+  top: calc(363 * var(--u));
+  left: 0;
+  width: 100%;
+}
+
+.heads__track {
+  display: flex;
+  gap: calc(75.2 * var(--u));
+  padding-left: calc(39.3 * var(--u));
+  width: max-content;
+  animation: heads 16s linear infinite;
+}
+
+.heads__track img {
+  width: calc(161 * var(--u));
+}
+
+/* сдвиг ровно на 6 голов — после этого картинка повторяется */
+@keyframes heads {
+  to { transform: translateX(calc(-6 * 236.2 * var(--u))); }
+}
+
+
+/* ---------- 2. Плакаты и «СИСТЕМА» ---------- */
+
+.intro {
+  height: calc(860 * var(--u));
+  background: #1D1D1D;
+}
+
+.deck {
+  position: absolute;
+  inset: 0 50% 0 0;      /* левая половина */
+  overflow: hidden;
+}
+
+/* Колода: каждые 4 секунды верхний плакат улетает влево
+   и возвращается в самый низ стопки. Цикл из трёх плакатов — 12с. */
+.paper {
+  animation:
+    shuffle 12s ease-in-out infinite,
+    sway 6s ease-in-out infinite alternate;
+}
+
+.paper--3 { animation-delay: 0s, 0s; }      /* сверху */
+.paper--2 { animation-delay: -8s, -2s; }    /* посередине */
+.paper--1 { animation-delay: -4s, -4s; }    /* снизу */
+
+@keyframes shuffle {
+  0%, 22%      { z-index: 3; transform: none; }
+  30%          { z-index: 3; transform: translate(-110%, 6%) rotate(-12deg); }
+  30.1%        { z-index: 1; transform: translate(-110%, 6%) rotate(-12deg); }
+  38%, 66.6%   { z-index: 1; transform: none; }
+  66.7%, 99.9% { z-index: 2; transform: none; }
+  100%         { z-index: 3; transform: none; }
+}
+
+/* лёгкое покачивание (отдельное свойство rotate, чтобы не мешать transform) */
+@keyframes sway {
+  from { rotate: -1.2deg; }
+  to   { rotate: 1.4deg; }
+}
+
+.word {
+  position: absolute;
+  inset: 0 0 0 50%;      /* правая половина */
+  overflow: hidden;
+}
+
+/* Буквы «СИСТЕМА»: --c — номер колонки, --r — номер строки.
+   Задержка зависит от места буквы, поэтому получается волна. */
+.letter {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  animation: wave 1.6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--c) * -0.28s + var(--r) * -0.18s);
+}
+
+@keyframes wave {
+  from { translate: 0 calc(-9 * var(--u)); }
+  to   { translate: 0 calc(9 * var(--u)); }
+}
+
+/* Некоторые буквы ещё и мигают — у каждой свой период,
+   поэтому мигание выглядит случайным */
+.letter.blink {
+  animation:
+    wave 1.6s ease-in-out infinite alternate,
+    blink var(--bd) linear infinite;
+  animation-delay:
+    calc(var(--c) * -0.28s + var(--r) * -0.18s),
+    var(--bdl);
+}
+
+@keyframes blink {
+  0%, 88%  { opacity: 1; }
+  90%      { opacity: 0; }
+  92%      { opacity: 0.15; }
+  94%      { opacity: 0; }
+  96%      { opacity: 1; }
+  98%      { opacity: 0; }
+  100%     { opacity: 1; }
+}
+
+
+/* ---------- 3. Бегущая строка ---------- */
+
+.band {
+  height: calc(72 * var(--u));
+  background: #1F1F21;
+}
+
+.band__track {
+  display: flex;
+  gap: calc(6.7 * var(--u));
+  width: max-content;
+  padding-top: calc(17.3 * var(--u));
+  animation: band 9s linear infinite;
+}
+
+.band__track img {
+  width: calc(355.3 * var(--u));
+}
+
+@keyframes band {
+  to { transform: translateX(calc(-362 * var(--u))); }
+}
+
+
+/* ---------- 4. Глаза ---------- */
+
+.eyes {
+  height: calc(332 * var(--u));
+}
+
+.eyes__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: eyes 2.4s steps(1) infinite;
+}
+
+/* каждое фото видно треть цикла (0,8с), по очереди */
+.eyes__img:nth-child(2) { animation-delay: -1.6s; }
+.eyes__img:nth-child(3) { animation-delay: -0.8s; }
+
+@keyframes eyes {
+  0%   { opacity: 1; }
+  33.4% { opacity: 0; }
+}
+
+
+/* ---------- 5. Адрес и точки ---------- */
+
+.info {
+  height: calc(791 * var(--u));
+  background: #FAF9F9;
+}
+
+.info__desktop {
+  position: absolute;
+  left: calc(1 * var(--u));
+  width: calc(1439 * var(--u));
+}
+
+.info__mobile {
+  display: none;
+}
+
+.dot {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(43 * var(--u));
+  height: calc(43 * var(--u));
+  border-radius: 50%;
+  background: #D64148;
+  animation: drift 3.4s ease-in-out infinite alternate;
+  animation-delay: var(--d);
+}
+
+@keyframes drift {
+  from { transform: translate(calc(-8 * var(--u)), calc(6 * var(--u))); }
+  to   { transform: translate(calc(8 * var(--u)), calc(-6 * var(--u))); }
+}
+
+
+/* ---------- 6. Коллажи ---------- */
+
+.portraits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);   /* три в ряд */
+  height: calc(662 * var(--u));
+  background: #1D1D1D;
+}
+
+.portraits img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+
+/* ---------- 7. Документы ---------- */
+
+.documents {
+  background: #fff;
+}
+
+.documents__text {
+  width: 100%;
+}
+
+/* белые промежутки между прямоугольниками сетки */
+.gap {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(34 * var(--u));
+  width: calc(21 * var(--u));
+  height: calc(458 * var(--u));
+  background: #fff;
+}
+
+
+/* ---------- 8. Красный блок ---------- */
+
+.red {
+  background: #D64148;
+}
+
+.red img {
+  width: 100%;
+}
+
+
+/* ---------- 9. Подвал ---------- */
+
+.footer {
+  height: calc(620 * var(--u));
+  background: #fff;
+}
+
+.footer__logo {
+  z-index: 1;
+  animation: float 4s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+  from { transform: translateY(0) rotate(0); }
+  to   { transform: translateY(calc(-10 * var(--u))) rotate(-0.6deg); }
+}
+
+
+/* =========================================================
+   Телефон: ширина до 600px (мобильный макет 396px)
+   ========================================================= */
+
+@media (max-width: 600px) {
+
+  /* адрес: одна колонка и 9 плавающих точек */
+  .info {
+    --u: calc(100cqw / 396);
+    height: calc(533 * var(--u));
+  }
+
+  .info__desktop {
+    display: none;
+  }
+
+  .info__mobile {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+
+  /* коллажи: друг под другом */
+  .portraits {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .portraits img {
+    height: auto;
+    aspect-ratio: 396 / 534;
+  }
+}
+
+
+/* Если в системе отключена анимация — плакат стоит на месте */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}
